@@ -3,9 +3,13 @@ on:
   push:
     branches: [main]
   pull_request:
+# Runners: the self-hosted `build` Mac by default; set the repository variable USE_HOSTED_RUNNERS=true
+# to go back to GitHub-hosted runners.
 jobs:
   check:
-    runs-on: macos-latest
+    # Self-hosted `build` Mac unless USE_HOSTED_RUNNERS == 'true'; fork PRs never run there.
+    if: vars.USE_HOSTED_RUNNERS == 'true' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && 'macos-latest' || fromJSON('["self-hosted","build"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
