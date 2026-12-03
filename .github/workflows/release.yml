@@ -4,18 +4,16 @@ on:
     tags: ["v*"]
 permissions:
   contents: write
+# Runners: the self-hosted `build` Mac by default; set the repository variable USE_HOSTED_RUNNERS=true
+# to go back to GitHub-hosted runners.
+# Self-hosted, only darwin-arm64 is built: the Intel-Mac and Windows binaries need GitHub-hosted
+# runners and are missing from a release cut that way.
 jobs:
   binaries:
     strategy:
       matrix:
-        include:
-          - os: macos-26
-            target: bun-darwin-arm64
-            asset: paste-use-darwin-arm64
-          - os: macos-26-intel
-            target: bun-darwin-x64
-            asset: paste-use-darwin-x64
-    runs-on: ${{ matrix.os }}
+        include: ${{ fromJSON(vars.USE_HOSTED_RUNNERS == 'true' && '[{"os":"macos-26","target":"bun-darwin-arm64","asset":"paste-use-darwin-arm64"},{"os":"macos-26-intel","target":"bun-darwin-x64","asset":"paste-use-darwin-x64"}]' || '[{"os":"build","target":"bun-darwin-arm64","asset":"paste-use-darwin-arm64"}]') }}
+    runs-on: ${{ matrix.os == 'build' && fromJSON('["self-hosted","build"]') || matrix.os }}
     # secrets 不能出现在步骤级 if 里（整个 workflow 会被拒、没有日志），提到 job 级 env。
     # secret 名与 leeguooooo/chrome-use、iphone-use、message-use 一致。
     env:
@@ -66,6 +64,10 @@ jobs:
           rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/notarize.zip"
           spctl -a -vvv -t install paste-use
           security delete-keychain "$kc" || true
+      # 自托管的 build Mac 不会被销毁：签名失败时也要删掉临时钥匙串，免得留在用户的钥匙串搜索列表里。
+      - name: remove signing keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
       # 没有签名 secrets（fork 构建 tag）时退回 ad-hoc：未签名的构建照样能用，不算失败。
       - name: ad-hoc sign macOS binary
         if: env.HAS_SIGNING != 'true'
@@ -94,6 +96,8 @@ jobs:
           exit 1
 
   windows:
+    # Windows only exists on GitHub-hosted runners.
+    if: vars.USE_HOSTED_RUNNERS == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
