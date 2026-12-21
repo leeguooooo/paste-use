@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- `paste-use upgrade --check` and the daily new-version notice send `GH_TOKEN` (or `GITHUB_TOKEN`) to the GitHub API when set, so a shared IP's anonymous rate limit no longer makes the check fail. A token answered with 401/403 is dropped and the request retried anonymously. The token is never printed.
+
 ## 0.1.2
 
 - `paste-use skill install` (also run by the installer and `upgrade`) no longer writes `~/.claude/skills/paste-use` or `~/.codex/skills/paste-use` when the Claude Code or Codex plugin already provides the skill, so it is not listed twice. A copy it wrote earlier (a lone, unchanged `SKILL.md`) is removed; anything else in that folder is left alone.
