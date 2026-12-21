@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { candidateInstalls, findInstall, listClips, listPinboards, openPasteDb, resolveClip } from "../src/db.ts";
 import { age, compactLine, parseSince, shortId } from "../src/cli.ts";
 import { looksLikeBarePassword, luhnValid, redact } from "../src/redact.ts";
-import { compareVersions, installerCommand, parseVersion } from "../src/upgrade.ts";
+import { compareVersions, fetchLatestVersion, githubToken, installerCommand, parseVersion } from "../src/upgrade.ts";
 import { SKILL_MD } from "../src/skill.ts";
-import { FAKE_CARD, FAKE_GITHUB_TOKEN, FAKE_OPENAI_KEY, FAKE_PASSWORD, PNG, makeFixture, type Shape } from "./fixture.ts";
+import { FAKE_CARD, FAKE_GITHUB_TOKEN, FAKE_OPENAI_KEY, FAKE_PASSWORD, NOW, PNG, makeFixture, type Shape } from "./fixture.ts";
 
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
 
@@ -92,7 +92,7 @@ describe.each(["mac", "mac-old", "windows"] as Shape[])("%s database", (shape) =
     expect(ids({ app: "safari" })).toEqual(["aaaa", "cccc"]);
     expect(ids({ pinboard: "snippets" })).toEqual(["bbbb", "abab"]);
     expect(ids({ favorites: true })).toEqual(["cccc"]);
-    expect(ids({ sinceMs: Date.UTC(2026, 8, 30, 11, 0, 0) })).toEqual(["aaaa", "bbbb", "cccc"]);
+    expect(ids({ sinceMs: NOW - 60 * 60_000 })).toEqual(["aaaa", "bbbb", "cccc"]);
     expect(ids({ limit: 2 })).toEqual(["aaaa", "bbbb"]);
     p.db.close();
   });
@@ -202,6 +202,37 @@ test("upgrade plumbing: version order and the per-platform installer", () => {
   expect(compareVersions(parseVersion("v0.1.0")!, parseVersion("0.2.0")!)).toBe(-1);
   expect(installerCommand({}, "darwin").join(" ")).toContain("install.sh | sh");
   expect(installerCommand({}, "win32").join(" ")).toContain("install.ps1 | iex");
+});
+
+test("update check sends GH_TOKEN / GITHUB_TOKEN and retries anonymously on 401/403", async () => {
+  expect(githubToken({ GH_TOKEN: "", GITHUB_TOKEN: "gt" })).toBe("gt");
+  expect(githubToken({ GH_TOKEN: "gh", GITHUB_TOKEN: "gt" })).toBe("gh");
+  expect(githubToken({})).toBeNull();
+  const seen: (string | null)[] = [];
+  let reject = false;
+  const server = Bun.serve({
+    port: 0,
+    fetch(req) {
+      const auth = req.headers.get("authorization");
+      seen.push(auth);
+      if (reject && auth !== null) return new Response("bad credentials", { status: 401 });
+      return Response.json({ tag_name: "v9.9.9" });
+    },
+  });
+  try {
+    const env = { PASTE_USE_UPGRADE_LATEST_URL: `http://127.0.0.1:${server.port}/latest`, GITHUB_TOKEN: "tok-123" };
+    expect(await fetchLatestVersion(env)).toEqual({ tag: "v9.9.9" });
+    expect(seen).toEqual(["Bearer tok-123"]);
+    seen.length = 0;
+    reject = true;
+    expect(await fetchLatestVersion(env)).toEqual({ tag: "v9.9.9" });
+    expect(seen).toEqual(["Bearer tok-123", null]);
+    seen.length = 0;
+    expect(await fetchLatestVersion({ PASTE_USE_UPGRADE_LATEST_URL: env.PASTE_USE_UPGRADE_LATEST_URL })).toEqual({ tag: "v9.9.9" });
+    expect(seen).toEqual([null]);
+  } finally {
+    server.stop(true);
+  }
 });
 
 test("the embedded skill is SKILL.md", () => {

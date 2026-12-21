@@ -46,6 +46,15 @@ function latestReleaseUrl(env: NodeJS.ProcessEnv): string {
   return typeof override === "string" && override !== "" ? override : LATEST_RELEASE_URL;
 }
 
+/** First non-empty of GH_TOKEN, GITHUB_TOKEN; lifts the anonymous 60 requests/hour limit. Never printed. */
+export function githubToken(env: NodeJS.ProcessEnv = process.env): string | null {
+  for (const name of ["GH_TOKEN", "GITHUB_TOKEN"]) {
+    const value = env[name]?.trim();
+    if (value) return value;
+  }
+  return null;
+}
+
 /** Latest release tag. Any failure (offline, rate limit, odd payload) is reported, never thrown. */
 export async function fetchLatestVersion(
   env: NodeJS.ProcessEnv = process.env,
@@ -54,11 +63,18 @@ export async function fetchLatestVersion(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(latestReleaseUrl(env), {
+    // The GitHub API answers 403 without a User-Agent.
+    const headers: Record<string, string> = { "user-agent": "paste-use-upgrade", accept: "application/vnd.github+json" };
+    const url = latestReleaseUrl(env);
+    const token = githubToken(env);
+    let response = await fetch(url, {
       signal: controller.signal,
-      // The GitHub API answers 403 without a User-Agent.
-      headers: { "user-agent": "paste-use-upgrade", accept: "application/vnd.github+json" },
+      headers: token === null ? headers : { ...headers, authorization: `Bearer ${token}` },
     });
+    // A stale or revoked token must not break the check: retry once anonymously.
+    if (token !== null && (response.status === 401 || response.status === 403)) {
+      response = await fetch(url, { signal: controller.signal, headers });
+    }
     if (!response.ok) return { error: `HTTP ${response.status}` };
     const body = (await response.json()) as unknown;
     const tag = typeof body === "object" && body !== null && !Array.isArray(body)

@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 export type Shape = "mac" | "mac-old" | "windows";
 
-export const NOW = Date.UTC(2026, 8, 30, 12, 0, 0);
+export const NOW = Date.now();
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 
