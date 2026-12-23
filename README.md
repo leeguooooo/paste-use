@@ -6,6 +6,12 @@
 
 [Pastyx](https://paste.leeguoo.com) keeps everything you copy — text, links, code, images, files — in a local database on your Mac or PC. `paste-use` lets Claude Code, Codex, or any agent read it, so "use the thing I copied earlier" just works. It reads the local file, not the sync API: no sign-in, works offline, and it keeps working when sync becomes end-to-end encrypted.
 
+<p align="center">
+  <a href="#install">Install</a> · <a href="#privacy">Privacy</a> · <a href="#commands">Commands</a>
+</p>
+
+**First check.** With Pastyx running, copy the text `hello-pastyx` on your Mac. Run `paste-use last` and look for that text. The command prints the full clip, so use a test string before sharing your terminal.
+
 ```bash
 paste-use last                       # what I just copied, in full
 paste-use list --limit 10            # one line per clip: id, age, type, app, text

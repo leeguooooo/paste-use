@@ -6,6 +6,12 @@
 
 [Pastyx](https://paste.leeguoo.com) 把你复制过的文字、链接、代码、图片、文件都存在本机的数据库里。装上 `paste-use`，Claude Code、Codex 这些 agent 就能读到它，你说一句「用我刚才复制的那个」就行。它读的是本地文件，不走同步接口：不用登录，断网可用，以后同步改成端到端加密也不受影响。
 
+<p align="center">
+  <a href="#安装">安装</a> · <a href="#隐私">隐私</a> · <a href="#命令">命令</a>
+</p>
+
+**第一次试用**　打开 Pastyx，在 Mac 上复制一段测试文字 `hello-pastyx`，再运行 `paste-use last`，检查输出里有没有这段文字。它会完整显示最近一次复制的内容，录屏前记得换成测试文字。
+
 ```bash
 paste-use last                       # 我刚复制的那条，完整内容
 paste-use list --limit 10            # 每条一行：id、时间、类型、来源应用、内容
