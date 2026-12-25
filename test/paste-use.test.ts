@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { candidateInstalls, findInstall, listClips, listPinboards, openPasteDb, resolveClip } from "../src/db.ts";
 import { age, compactLine, parseSince, shortId } from "../src/cli.ts";
 import { looksLikeBarePassword, luhnValid, redact } from "../src/redact.ts";
-import { compareVersions, fetchLatestVersion, githubToken, installerCommand, parseVersion } from "../src/upgrade.ts";
+import { compareVersions, fetchLatestVersion, githubToken, installerCommand, parseVersion, updateNoticeDisabled } from "../src/upgrade.ts";
 import { SKILL_MD } from "../src/skill.ts";
 import { FAKE_CARD, FAKE_GITHUB_TOKEN, FAKE_OPENAI_KEY, FAKE_PASSWORD, NOW, PNG, makeFixture, type Shape } from "./fixture.ts";
 
@@ -460,4 +460,11 @@ describe("skill install with host plugins", () => {
     expect(run(home).stdout).toContain("skill copy removed");
     expect(existsSync(codex)).toBe(false);
   });
+});
+
+test("the update notice is off for each opt-out variable, including the family-wide ones", () => {
+  expect(updateNoticeDisabled({}, "list")).toBe(false);
+  for (const name of ["CI", "PASTE_USE_NO_UPDATE_CHECK", "USE_NO_UPDATE_CHECK", "USE_NO_AUTOUPDATE"]) {
+    expect(updateNoticeDisabled({ [name]: "1" }, "list")).toBe(true);
+  }
 });
