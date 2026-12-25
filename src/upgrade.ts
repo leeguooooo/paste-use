@@ -225,7 +225,7 @@ function updateCachePath(env: NodeJS.ProcessEnv): string {
 
 /** Convention §2 skip conditions, plus PASTE_USE_UPGRADE_CHECK=0. */
 export function updateNoticeDisabled(env: NodeJS.ProcessEnv, command: string | undefined): boolean {
-  if (env.CI || env.PASTE_USE_NO_UPDATE_CHECK || env.USE_NO_UPDATE_CHECK || env[PASTE_USE_UPGRADE_CHECK_ENV] === "0") return true;
+  if (env.CI || env.PASTE_USE_NO_UPDATE_CHECK || env.USE_NO_UPDATE_CHECK || env.USE_NO_AUTOUPDATE || env[PASTE_USE_UPGRADE_CHECK_ENV] === "0") return true;
   return command === undefined || command.startsWith("_") ||
     ["upgrade", "version", "--version", "help", "--help"].includes(command);
 }

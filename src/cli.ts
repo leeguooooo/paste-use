@@ -75,7 +75,7 @@ masked as [redacted:kind] in every read command. --no-redact (or \`get --raw\`, 
 the clip exactly as copied) turns that off: use it only after the user says so.
 
 paste-use reads the app's local database read-only and never writes it; no sign-in, works
-offline. Opt out of the daily update notice: PASTE_USE_NO_UPDATE_CHECK=1.`;
+offline. Opt out of the daily update notice: PASTE_USE_NO_UPDATE_CHECK=1 or USE_NO_AUTOUPDATE=1.`;
 
 // ───────────────────────── args ─────────────────────────
 

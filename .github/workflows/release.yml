@@ -133,3 +133,22 @@ jobs:
             sleep $((attempt * 5))
           done
           exit 1
+
+  names:
+    name: Shared asset names and SHA256SUMS
+    needs: [binaries, windows]
+    # The windows job is skipped on the self-hosted runner.
+    if: ${{ !cancelled() && needs.binaries.result == 'success' && needs.windows.result != 'failure' }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'ubuntu-latest' || fromJSON('["self-hosted","build"]') }}
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          rm -rf dist && mkdir dist
+          gh release download "$TAG" --dir dist --pattern '*.tar.gz' --pattern '*.zip' --pattern '*.dmg'
+          sh scripts/release-assets.sh dist
+          gh release upload "$TAG" dist/* --clobber
