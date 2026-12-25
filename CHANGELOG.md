@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- The daily new-version check also stops when `USE_NO_AUTOUPDATE` is set, the switch every `*-use` tool shares. `paste-use upgrade` still works.
+- Releases now also carry one `SHA256SUMS` file, and archives use the same `<tool>-<platform>` names as the other `*-use` tools. The old names stay.
+
 ## 0.1.3
 
 - `paste-use upgrade --check` and the daily new-version notice send `GH_TOKEN` (or `GITHUB_TOKEN`) to the GitHub API when set, so a shared IP's anonymous rate limit no longer makes the check fail. A token answered with 401/403 is dropped and the request retried anonymously. The token is never printed.
