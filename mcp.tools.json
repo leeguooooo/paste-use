@@ -1,0 +1,34 @@
+{
+  "server": "paste-use",
+  "bin": "paste-use",
+  "json_flag": "--json",
+  "tools": [
+    {
+      "name": "paste_list",
+      "argv": [
+        "list",
+        "--limit",
+        "{limit}"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "paste_search",
+      "argv": [
+        "search",
+        "{query}",
+        "--limit",
+        "{limit}"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}
