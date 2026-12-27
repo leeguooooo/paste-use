@@ -23,8 +23,14 @@ echo "downloading $url"
 curl -fsSL "$url" -o "$tmp/$asset.tar.gz"
 # Fail closed: every release ships a .sha256.
 curl -fsSL "$url.sha256" -o "$tmp/$asset.tar.gz.sha256"
-expected=$(awk '{print $1}' "$tmp/$asset.tar.gz.sha256")
-actual=$(shasum -a 256 "$tmp/$asset.tar.gz" | awk '{print $1}')
+expected=$(awk '
+  NR != 1 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/ { exit 1 }
+  { print tolower($1) }
+  END { if (NR != 1) exit 1 }
+' "$tmp/$asset.tar.gz.sha256") || { echo "invalid SHA-256 checksum" >&2; exit 1; }
+# Check the verifier's exit status before parsing its output.
+result=$(shasum -a 256 "$tmp/$asset.tar.gz") || { echo "SHA-256 verification failed" >&2; exit 1; }
+actual=${result%% *}
 if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
   echo "sha256 mismatch: expected $expected got $actual" >&2
   exit 1

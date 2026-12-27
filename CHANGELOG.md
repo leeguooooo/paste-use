@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The macOS installer rejects malformed or duplicate checksums and stops if shasum fails, even if it printed a matching digest. The existing executable stays in place.
+
 ## 0.1.4
 
 - The daily new-version check also stops when `USE_NO_AUTOUPDATE` is set, the switch every `*-use` tool shares. `paste-use upgrade` still works.
